@@ -5,7 +5,7 @@ local mux = wezterm.mux
 -- This will hold the configuration.
 local config = wezterm.config_builder()
 
-config.enable_wayland = false
+config.enable_wayland = true
 config.front_end = "OpenGL"
 -- This is where you actually apply your config choices
 
