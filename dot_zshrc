@@ -33,3 +33,8 @@ export CGO_ENABLED=0
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/home/milos/.lmstudio/bin"
 # End of LM Studio CLI section
+
+# Pi (this is not needed because symlink is added at `/usr/local/bin/pi`)
+# add symlink: sudo ln -sf /home/milos/.pi/agent/bin/pi /usr/local/bin/pi
+# remove symlink: sudo rm /usr/local/bin/pi
+export PATH="/home/milos/.pi/agent/bin:$PATH"

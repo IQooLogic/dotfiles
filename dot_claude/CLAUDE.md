@@ -18,6 +18,16 @@
 - Deleting docs — archive them instead
 - Generating `docs/index.md` or applying the docs convention in repos that do not already use the `docs/` structure below
 
+## Knowledge base (`kb` skill, vault `~/Dropbox/Notes/knowledge`)
+
+- After a fix is **confirmed** (verified, not "seems to work"), suggest a KB note in one line — `Worth a KB note: <topic>/<slug>? (y/n)` — when it clears the bar: the root cause was not obvious, OR it took more than a few minutes, OR it is likely to come back. Once per problem; a "no" is final. Typos and simple config changes do not clear the bar
+- Write only after a "yes" or an explicit `/kb`; then follow the `kb` skill
+- A URL to a topic, tutorial, guide or video given with no other request means "make a KB note from it" — write it right away with the `kb` skill (URL branch)
+- A scientific paper given as a PDF path or URL with no other request means the same — `kb` skill, paper branch
+- A code repository URL (GitHub, GitLab, any git host) with no other request means the same — `kb` skill, repo branch
+- When an error or symptom appears, search the KB (`kb` skill, Search) before investigating; report a hit in one line with version differences, and treat it as a lead to confirm, not a fix to apply
+- AST work findings are normal KB material (company confirmed 2026-10-13); secrets and client data never go into notes
+
 ## Go
 
 - See `code_style.md` for full conventions — treat it as binding
