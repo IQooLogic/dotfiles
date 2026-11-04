@@ -1,0 +1,16 @@
+# {{NAME}}
+
+{{TAGLINE}}
+
+{{INSTALL_USAGE}}
+
+## Development
+
+```sh
+make tools   # install the gate's tools: deadcode, golangci-lint
+make check   # phase gate — must be green before a phase closes; never edits source
+make fix     # apply the modernisations the gate asks for
+make lint    # golangci-lint alone, for iterating
+```
+
+`AGENTS.md` holds the project conventions. `docs/index.md` indexes the design docs.

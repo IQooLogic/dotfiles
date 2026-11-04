@@ -1,0 +1,7 @@
+// Package {{NAME}} — {{TAGLINE}}
+package {{NAME}}
+
+// Version is this package's version, maintained by hand: bump it in the same commit that
+// tags the release. It is not the version of a binary built from this module — that one is
+// stamped at link time, which a const cannot receive.
+const Version = "0.0.0-dev"

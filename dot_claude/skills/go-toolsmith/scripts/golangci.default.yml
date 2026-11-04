@@ -1,0 +1,100 @@
+# go-toolsmith baseline — used by verify.sh ONLY when the project has no golangci config
+# (`golangci-lint config path` exits 6). A project config always wins; configs never merge.
+#
+# Maps ~/.claude/code_style.md onto linters. Blocking in verify.sh is decided by linter
+# name (errcheck, govet, staticcheck SA*), so everything added here reports as WARN.
+# Do not enable extra govet analyzers (e.g. shadow) here — govet findings block.
+version: "2"
+
+run:
+  # Default is "cfg" — paths relative to THIS file, which lives in the skill dir, not the repo.
+  relative-path-mode: gomod
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    # Error handling — "always wrap", "errors.Is/As, never string matching"
+    - errorlint
+    - wrapcheck
+    # Logging — "log/slog exclusively", kebab-case keys
+    - forbidigo
+    - sloglint
+    # Dependencies — no testify, no mock generators, no third-party loggers
+    - depguard
+    # Context and concurrency
+    - containedctx # context.Context stored in a struct
+    - noctx # HTTP requests without context
+    - bodyclose
+    # Structure — no init() side effects, no package-level mutable state
+    - gochecknoinits
+    - gochecknoglobals
+    - ireturn # accept interfaces, return concrete types
+    # Testing
+    - thelper # t.Helper() in every test helper
+    # Security and correctness
+    - gosec
+    - sqlclosecheck
+    - rowserrcheck
+    - predeclared
+    - modernize
+    - nolintlint # every //nolint needs a reason — "document why"
+    - revive
+
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: use log/slog (code_style.md § Logging)
+        - pattern: ^log\.(Print|Fatal|Panic)(f|ln)?$
+          msg: use log/slog; log.Fatal only in main()
+        - pattern: ^print(ln)?$
+          msg: builtin print — use log/slog
+      analyze-types: true
+
+    sloglint:
+      kv-only: true
+      key-naming-case: kebab
+
+    depguard:
+      rules:
+        main:
+          deny:
+            - pkg: github.com/stretchr/testify
+              desc: stdlib testing only — t.Errorf / t.Fatalf
+            - pkg: github.com/golang/mock
+              desc: hand-written mocks only
+            - pkg: go.uber.org/mock
+              desc: hand-written mocks only
+            - pkg: github.com/sirupsen/logrus
+              desc: log/slog only
+            - pkg: go.uber.org/zap
+              desc: log/slog only
+            - pkg: github.com/rs/zerolog
+              desc: log/slog only
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+    revive:
+      rules:
+        - name: deep-exit # os.Exit / log.Fatal outside main()
+        - name: context-as-argument
+        - name: error-strings
+        - name: error-naming # Err prefix on sentinel errors
+        - name: receiver-naming
+        - name: var-naming # userID, not userId
+
+  exclusions:
+    generated: lax
+    rules:
+      # go/analysis requires package-level Analyzer vars; real globals still flagged
+      - linters: [gochecknoglobals]
+        source: '\*?analysis\.Analyzer\{'
+      - path: _test\.go
+        linters: [wrapcheck, gochecknoglobals, containedctx, gosec, forbidigo]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports

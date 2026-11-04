@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{PROJECT_NAME}} — Slice Report · {{TASK}}</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-elev: #11151c;
+    --bg-elev-2: #161b25;
+    --border: #1f2632;
+    --border-strong: #2a3344;
+    --text: #e6e9ef;
+    --text-dim: #98a2b3;
+    --text-muted: #6b7280;
+    --accent: #7c9cff;
+    --accent-2: #a78bfa;
+    --behavior: #fbbf24;
+    --mechanical: #60a5fa;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.35);
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f7f8fb;
+      --bg-elev: #ffffff;
+      --bg-elev-2: #ffffff;
+      --border: #e6e8ee;
+      --border-strong: #d6d9e1;
+      --text: #0f172a;
+      --text-dim: #475569;
+      --text-muted: #64748b;
+      --accent: #4f6df5;
+      --accent-2: #8b5cf6;
+      --behavior: #d97706;
+      --mechanical: #2563eb;
+      --ok: #059669;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 6px 18px rgba(15,23,42,.06);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 80% -200px, rgba(124,156,255,.12), transparent 60%),
+                radial-gradient(900px 500px at -10% 10%, rgba(167,139,250,.10), transparent 55%),
+                var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 24px 96px; }
+  header.page {
+    display: flex; flex-direction: column; gap: 12px;
+    padding-bottom: 28px; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--text-dim);
+  }
+  .eyebrow .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 0 0 4px rgba(124,156,255,.15);
+  }
+  h1 { margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; }
+  h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { color: var(--text-dim); font-size: 16px; max-width: 70ch; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 16px; margin-top: 4px;
+    color: var(--text-muted); font-size: 13px;
+  }
+  .meta code, .inline-code {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 6px; font-size: 12px; font-family: var(--mono);
+  }
+
+  .banner {
+    display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start;
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--accent) 12%, var(--bg-elev)),
+      color-mix(in srgb, var(--accent-2) 6%, var(--bg-elev)));
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+    border-radius: var(--radius); padding: 16px 18px; margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .banner .icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  /* The mark is an SVG, not a glyph. Centring a glyph centres its line box,
+     and the ink inside that box sits wherever the font's ascent and descent
+     put it — for a symbol the sans stack does not carry, that is whatever
+     fallback font answered. `display: block` keeps the svg out of inline
+     layout too, so no baseline or half-leading enters the centring. */
+  .banner .icon svg { display: block; }
+  .banner strong { color: var(--text); }
+  .banner p { margin: 0; color: var(--text-dim); font-size: 13.5px; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; margin-bottom: 28px;
+  }
+  .stat {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .stat .num { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .stat .label {
+    margin-top: 6px; font-size: 12px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: .08em;
+  }
+  .stat.ok .num { color: var(--ok); }
+  .stat.lines .num { color: var(--accent); }
+  .stat.rejected .num { color: var(--bad); }
+  .stat.directed .num { color: var(--mechanical); }
+  .stat.lessons .num { color: var(--behavior); }
+
+  section.card {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px; margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  section.card > h2 {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 4px; font-size: 18px; letter-spacing: -0.01em;
+  }
+  section.card > h2 .icon {
+    width: 28px; height: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; font-size: 15px; line-height: 1;
+    background: var(--bg-elev-2); border: 1px solid var(--border-strong);
+  }
+  section.card > .lede { color: var(--text-dim); font-size: 13px; margin: 0 0 16px; }
+
+  .summary {
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--accent) 8%, var(--bg-elev)),
+      color-mix(in srgb, var(--accent-2) 8%, var(--bg-elev)));
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  }
+  .summary p { margin: 0 0 10px; max-width: 78ch; }
+  .summary p:last-child { margin-bottom: 0; }
+  .summary strong { color: var(--text); }
+
+  .tag {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+    border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .tag.behavior   { color: var(--behavior);   background: color-mix(in srgb, var(--behavior) 14%, transparent);   border-color: color-mix(in srgb, var(--behavior) 30%, transparent); }
+  .tag.mechanical { color: var(--mechanical); background: color-mix(in srgb, var(--mechanical) 14%, transparent); border-color: color-mix(in srgb, var(--mechanical) 30%, transparent); }
+  .tag.approved   { color: var(--ok);         background: color-mix(in srgb, var(--ok) 14%, transparent);         border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+  .tag.directed   { color: var(--mechanical); background: color-mix(in srgb, var(--mechanical) 14%, transparent); border-color: color-mix(in srgb, var(--mechanical) 30%, transparent); }
+  .tag.rejected   { color: var(--bad);        background: color-mix(in srgb, var(--bad) 14%, transparent);        border-color: color-mix(in srgb, var(--bad) 30%, transparent); }
+  .tag.promoted   { color: var(--ok);         background: color-mix(in srgb, var(--ok) 14%, transparent);         border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+  .tag.dropped    { color: var(--text-muted); background: color-mix(in srgb, var(--text-muted) 14%, transparent); border-color: color-mix(in srgb, var(--text-muted) 30%, transparent); }
+  /* Scope-drift kinds. Every tag on this page renders one ledger value as both
+     its label and its class, so each value the ledger can hold needs a class of
+     its own — `added` and `parked` are why these two exist. `dropped` is shared
+     with a lesson's fate, and means the same thing in both places: recorded, and
+     deliberately not carried forward. */
+  .tag.added      { color: var(--mechanical); background: color-mix(in srgb, var(--mechanical) 14%, transparent); border-color: color-mix(in srgb, var(--mechanical) 30%, transparent); }
+  .tag.parked     { color: var(--behavior);   background: color-mix(in srgb, var(--behavior) 14%, transparent);   border-color: color-mix(in srgb, var(--behavior) 30%, transparent); }
+
+  .scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .09em; color: var(--text-muted);
+    padding: 0 12px 8px; border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+  }
+  thead th.num, td.num { text-align: right; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.id { font-family: var(--mono); color: var(--text-dim); width: 34px; }
+  td.path, td.num { font-family: var(--mono); font-size: 12.5px; }
+  td.path { color: var(--text); word-break: break-all; }
+  td.reason { color: var(--text-dim); }
+  .dim { color: var(--text-muted); }
+  code.sha { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+  .plus { color: var(--ok); font-family: var(--mono); }
+  .minus { color: var(--bad); font-family: var(--mono); }
+  .est { font-family: var(--mono); color: var(--text-muted); white-space: nowrap; }
+  .actual { font-family: var(--mono); color: var(--text); white-space: nowrap; }
+  /* Delta between estimate and actual. `.over` is the one that matters — the
+     plan under-called the work — so it is the only one that gets a colour. */
+  .delta { font-family: var(--mono); white-space: nowrap; }
+  .delta.over { color: var(--bad); }
+  .delta.under { color: var(--text-muted); }
+  .delta.close { color: var(--ok); }
+
+  ul.plain { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+  ul.plain li {
+    display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: start;
+    padding: 12px 14px; background: var(--bg-elev-2);
+    border: 1px solid var(--border); border-radius: 10px;
+  }
+  ul.plain li .body { color: var(--text); }
+  ul.plain li .body .src { display: block; margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+
+  footer.page {
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border);
+    color: var(--text-muted); font-size: 12.5px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 26px; }
+    .wrap { padding: 32px 16px 64px; }
+    ul.plain li { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- BEGIN SECTION: header -->
+    <header class="page">
+      <span class="eyebrow"><span class="dot"></span> {{PROJECT_NAME}} · Slice Report</span>
+      <h1><span class="accent">{{REVIEWED_PHRASE}}</span> — {{TASK}}</h1>
+      <p class="subtitle">{{SUBTITLE}}</p>
+      <!-- REVIEWED_PHRASE agrees with its noun: "1 slice reviewed", "7 slices
+           reviewed". STATUS is the ledger's `task_status` verbatim, and this page
+           is only ever written under two of its values: `complete` on a normal
+           close, `abandoned` on the abandon path. It is not a slice status and
+           shares no value with one. -->
+      <div class="meta">
+        <span>Branch: <code>{{BRANCH}}</code></span>
+        <span>Commits: <code>{{FIRST_SHA}} … {{LAST_SHA}}</code></span>
+        <span>Status: <code>{{STATUS}}</code></span>
+        <span>Date: <code>{{DATE_ISO}}</code></span>
+        <span>Plan: <code>{{PLAN_REPORT_PATH}}</code></span>
+      </div>
+    </header>
+    <!-- END SECTION: header -->
+
+    <!-- BEGIN SECTION: banner -->
+    <div class="banner">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 3v12"/>
+        <circle cx="18" cy="6" r="3"/>
+        <circle cx="6" cy="18" r="3"/>
+        <path d="M18 9a9 9 0 0 1-9 9"/>
+      </svg></span>
+      <p><strong>The branch is not merged.</strong> Every slice below is committed to
+      <code class="inline-code">{{BRANCH}}</code> and left there. Merging it, rebasing it, or
+      opening a PR from it is yours to do — the loop stops at "reviewed".</p>
+    </div>
+    <!-- END SECTION: banner -->
+
+    <!-- BEGIN SECTION: stats -->
+    <div class="stats">
+      <div class="stat ok"><div class="num">{{REVIEWED_COUNT}}</div><div class="label">Reviewed</div></div>
+      <div class="stat lines"><div class="num">{{ACTUAL_LINES_TOTAL}}</div><div class="label">Lines changed</div></div>
+      <div class="stat"><div class="num">{{FILE_COUNT}}</div><div class="label">Files touched</div></div>
+      <div class="stat rejected"><div class="num">{{REJECTED_COUNT}}</div><div class="label">Rejections</div></div>
+      <div class="stat directed"><div class="num">{{DIRECTED_COUNT}}</div><div class="label">Directions</div></div>
+      <div class="stat lessons"><div class="num">{{LESSON_COUNT}}</div><div class="label">Lessons</div></div>
+      <!-- Drop any tile whose count is 0 except Reviewed, Lines and Files. -->
+    </div>
+    <!-- END SECTION: stats -->
+
+    <!-- BEGIN SECTION: summary -->
+    <section class="card summary">
+      <h2><span class="icon">✦</span> Summary</h2>
+      <!-- 2–4 short paragraphs. What shipped; where the plan was wrong and by how
+           much; which slices came back and why; what was parked and never built.
+           Say the awkward thing plainly — a plan that under-called the work by
+           double is the most useful sentence on this page. -->
+      {{SUMMARY_PARAGRAPHS}}
+    </section>
+    <!-- END SECTION: summary -->
+
+    <!-- BEGIN SECTION: accuracy -->
+    <section class="card">
+      <h2><span class="icon">⊙</span> Estimate against actual</h2>
+      <p class="lede">Planned line counts from the slice plan, against what the diffs came
+      to. Reading this before the next task is how the next set of estimates gets less
+      wrong. Slices added mid-run have no estimate — they were not in the plan.</p>
+      <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Tier</th>
+            <th>Intent</th>
+            <th class="num">Est.</th>
+            <th class="num">Actual</th>
+            <th class="num">Delta</th>
+            <th>Commit</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- BEGIN ACCURACY_ROW -->
+          <tr>
+            <td class="id num">{{SLICE_ID}}</td>
+            <td><span class="tag {{SLICE_TIER}}">{{SLICE_TIER}}</span></td>
+            <td>{{SLICE_INTENT}}</td>
+            <td class="num est">{{SLICE_EST}}</td>
+            <td class="num actual">{{SLICE_ACTUAL}}</td>
+            <td class="num"><span class="delta {{DELTA_CLASS}}">{{SLICE_DELTA}}</span></td>
+            <td><code class="sha">{{SLICE_SHA}}</code></td>
+          </tr>
+          <!-- END ACCURACY_ROW -->
+
+          <!-- repeat per reviewed slice, in id order.
+               SLICE_EST is the slice's summed estimate, or `—` for a slice added
+               after the plan was approved. SLICE_ACTUAL is added *plus* removed
+               for that commit, one number — `+62 −16` renders here as `78` — so it
+               is the same quantity the estimate estimated; the +/− split lives in
+               the trail and in the files table below.
+               SLICE_DELTA is the signed distance from the nearest edge of the
+               estimate range, `±0` inside it. DELTA_CLASS is `over` when the actual
+               exceeded the top, `under` when it came in below the bottom, `close`
+               when it landed inside. Where there is no estimate, both the delta and
+               the class render empty rather than inventing a comparison.
+               REPORTS.md, "Estimate against actual, precisely". -->
+
+        </tbody>
+      </table>
+      </div>
+    </section>
+    <!-- END SECTION: accuracy -->
+
+    <!-- BEGIN SECTION: trail -->
+    <section class="card">
+      <h2><span class="icon">⚖</span> The gate trail</h2>
+      <p class="lede">One row per time a slice reached the gate, in the order it happened.
+      This is the part no <code class="inline-code">git log</code> holds: which slices came
+      back, how many times, and what sent them back.</p>
+      <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Verdict</th>
+            <th>What was said</th>
+            <th>Commit</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- BEGIN TRAIL_ROW -->
+          <tr>
+            <td class="id num">{{TRAIL_SLICE}}</td>
+            <td><span class="tag {{TRAIL_VERDICT}}">{{TRAIL_VERDICT}}</span></td>
+            <td class="reason">{{TRAIL_NOTE}}</td>
+            <td><code class="sha">{{TRAIL_SHA}}</code></td>
+          </tr>
+          <!-- END TRAIL_ROW -->
+
+          <!-- repeat per trail entry in ledger order. TRAIL_VERDICT is `approved`,
+               `directed` or `rejected` and serves as both the label and the tag
+               class; all three exist in the stylesheet above.
+               TRAIL_NOTE is the entry's `note` — one clause on a rejection or a
+               direction, and `—` on an approval, which carries none. Only
+               `approved` rows carry a sha; TRAIL_SHA is empty on the others. -->
+
+        </tbody>
+      </table>
+      </div>
+    </section>
+    <!-- END SECTION: trail -->
+
+    <!-- BEGIN SECTION: lessons -->
+    <section class="card">
+      <h2><span class="icon">◈</span> Lessons</h2>
+      <p class="lede">Recorded when a slice was rejected, and binding on every slice after
+      it. A lesson that reads as a standing preference belongs in
+      <code class="inline-code">CLAUDE.md</code>; the rest die with the task, which is why
+      each one says which way it went.</p>
+      <ul class="plain">
+
+        <!-- BEGIN LESSON -->
+        <li>
+          <span class="tag {{LESSON_FATE}}">{{LESSON_FATE}}</span>
+          <div class="body">{{LESSON_TEXT}}<span class="src">from slice {{LESSON_FROM}}</span></div>
+        </li>
+        <!-- END LESSON -->
+
+        <!-- repeat per lesson. LESSON_FATE is the ledger's `lessons[].fate`:
+             `promoted` (now in CLAUDE.md) or `dropped` (task-scoped, archived with
+             the ledger). It serves as both the label and the tag class, and both
+             values exist in the stylesheet above. A lesson whose `fate` is still
+             null means step 7 never settled it — settle it rather than rendering
+             it as dropped. Omit this whole section when no lesson was recorded. -->
+
+      </ul>
+    </section>
+    <!-- END SECTION: lessons -->
+
+    <!-- BEGIN SECTION: drift -->
+    <section class="card">
+      <h2><span class="icon">⤳</span> Scope drift</h2>
+      <p class="lede">What the plan did not see: slices added after it was approved, work
+      parked out of an over-budget diff, and anything the plan listed that never got built.
+      Omit this section when the plan held.</p>
+      <ul class="plain">
+
+        <!-- BEGIN DRIFT -->
+        <li>
+          <span class="tag {{DRIFT_KIND}}">{{DRIFT_KIND}}</span>
+          <div class="body">{{DRIFT_TEXT}}<span class="src">{{DRIFT_SRC}}</span></div>
+        </li>
+        <!-- END DRIFT -->
+
+        <!-- One row per entry in the ledger's `drift` list, which is
+             {kind, text, src}. DRIFT_KIND is `added` (a slice created after the
+             plan was approved), `parked` (work lifted out of an over-budget diff)
+             or `dropped` (a slice the plan listed that never got built — none of
+             them on a normal close, every unbuilt slice on the abandon path).
+             All three exist as tag classes above, so the one placeholder is both
+             the label and the class; do not map it to a different class name. -->
+
+      </ul>
+    </section>
+    <!-- END SECTION: drift -->
+
+    <!-- BEGIN SECTION: files -->
+    <section class="card">
+      <h2><span class="icon">◎</span> Files changed</h2>
+      <p class="lede">The whole branch, from <code class="inline-code">git diff --numstat</code>
+      against the commit the first slice was cut from. Compare it against the plan's blast
+      radius: a file here that the plan never listed is the interesting row.</p>
+      <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th class="num">Added</th>
+            <th class="num">Removed</th>
+            <th>Slices</th>
+            <th>In the plan?</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- BEGIN FILE_ROW -->
+          <tr>
+            <td class="path">{{FILE_PATH}}</td>
+            <td class="num plus">+{{FILE_ADDED}}</td>
+            <td class="num minus">−{{FILE_REMOVED}}</td>
+            <td class="dim">{{FILE_SLICES}}</td>
+            <td class="reason">{{FILE_PLANNED}}</td>
+          </tr>
+          <!-- END FILE_ROW -->
+
+          <!-- repeat per file, most changed first.
+               FILE_SLICES is the slice *ids* listing this path, comma-separated
+               ascending — `3, 5`, not `2` — and `—` for a file no slice planned,
+               which is why this column is left-aligned text rather than a number.
+               FILE_PLANNED is "yes", or "unplanned — <the reason it turned out to
+               be needed>". -->
+
+        </tbody>
+      </table>
+      </div>
+    </section>
+    <!-- END SECTION: files -->
+
+    <footer class="page">
+      <span>Ledger archived to <code class="inline-code">{{ARCHIVE_PATH}}</code></span>
+      <span>{{PROJECT_NAME}} · {{DATE_ISO}}</span>
+    </footer>
+
+  </div>
+</body>
+</html>

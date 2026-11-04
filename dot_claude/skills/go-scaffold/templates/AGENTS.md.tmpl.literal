@@ -1,0 +1,129 @@
+# {{NAME}}
+
+{{TAGLINE}}
+
+Module `{{MODULE}}` — binary `{{NAME}}`, built to `bin/{{NAME}}`.
+
+This file is the repo's contract with whoever works on it, human or agent. It carries what
+is specific to {{NAME}} plus the conventions this repo enforces; general Go style is
+assumed from the operator's global configuration and not restated here.
+
+## Layout
+
+{{LAYOUT_TABLE}}
+
+## Platforms
+
+Promised to work on `{{PLATFORMS}}`.
+
+`make crosscheck` compiles every one of them and sits inside the gate, so a change that
+breaks a promised platform fails before it lands. Adding a platform means adding it to
+`PLATFORMS` in the `Makefile` and here, in the same change.
+
+## Dependency policy
+
+{{DEPENDENCY_POLICY}}
+
+### Preferred picks
+
+{{PREFERRED_PICKS}}
+
+### Adding anything else
+
+A module outside that table starts as a **bake-off**, not a pick. Lay out at least three
+candidates with the tradeoff that separates them — the stdlib-only route always counts as
+one — and let the user choose. Record the outcome as an ADR in `docs/adrs/`, and add a row
+to Preferred picks when the choice settles a whole concern.
+
+### Logging
+
+`log/slog` is the default and needs no justification.
+
+When this project's usecase genuinely argues against it — throughput that makes allocation
+per record matter, a wire format slog cannot emit, a sink that expects another library's
+structure — say so rather than defaulting quietly: name the candidate and the specific
+property slog lacks, then run it through the bake-off above with slog as one of the
+candidates. slog stays in place until the user picks the replacement.
+
+## cgo
+
+{{CGO_POLICY}}
+
+## Builds
+
+{{BUILD_POLICY}}
+
+## Phase gate
+
+`make check` is the gate, and the `Makefile` is the single source of truth for what it
+runs. It must go green before a phase closes.
+
+`golangci-lint` is inside the gate, so a lint finding blocks a phase exactly as a failing
+test does. Run it alone with `make lint` while iterating.
+
+The gate reads the source and never rewrites it, so a green `check` leaves the tree exactly
+as it found it. `make fix` is the one target that edits code — it applies the modernisations
+the gate asserts are already there. When `check` fails on `fixcheck`, it prints the patch
+`make fix` would write.
+
+The gate needs `deadcode` and `golangci-lint` on `PATH`. It names the missing one and stops
+rather than skipping the step; `make tools` installs both.
+
+## Definition of done
+
+Work is done when three things hold, not one:
+
+1. `make check` is green.
+2. `README.md` describes what the code now does.
+3. The plan doc in `docs/plans/` reflects what actually shipped.
+
+Where a doc and the code disagree, the code is the truth and the doc is **drift**. Fix the
+doc in the same change that caused the disagreement, so the tree is never left claiming
+something the code does not do.
+
+## Commits
+
+`<type>(<scope>): <summary>`
+
+Types: `feat` `fix` `docs` `refactor` `test` `chore` `ci` `perf` `style` `build`.
+
+Scope is a short area identifier — `cmd`, `internal/<pkg>`, `ci`, `docs` — omitted when the
+change is too broad to scope.
+
+The header stands alone: imperative mood (`add`, not `added`), lowercase, no trailing
+period, 72 characters or fewer, no body and no footer.
+
+```
+feat(internal/store): add sqlite backend
+fix(cmd/{{NAME}}): exit 130 on interrupt
+docs(plans): mark ingest phase shipped
+```
+
+## Docs
+
+`docs/index.md` is the entry point — read it before scanning the tree.
+
+| Directory | Holds |
+|---|---|
+| `plans/` | phased build plans, roadmaps |
+| `specs/` | functional and technical specifications |
+| `adrs/` | architecture decisions — project-scoped, immutable once accepted |
+| `research/` | technology comparisons, reusable across projects |
+| `benchmarks/` | performance results, profiling data |
+| `postmortems/` | any wrong decision costing more than a day, not only outages |
+| `notes/` | everything else |
+| `archive/` | superseded docs |
+
+Name every doc `docs/<dir>/YYYYMMDD_<slug>.md`. The date is the creation date and stays
+fixed; the slug is lowercase and hyphen-separated. Open every doc with:
+
+```
+# Title
+status: draft | active | superseded
+date: YYYY-MM-DD
+```
+
+Creating a doc includes adding its row to `docs/index.md` in the same change.
+
+Superseding a doc: set its status to `superseded`, move it to `archive/`, and update
+`index.md`. Superseded docs are archived rather than deleted.

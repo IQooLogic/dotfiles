@@ -1,0 +1,37 @@
+{
+  "skill_name": "to-issues-md",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "review-to-issues",
+      "prompt": "turn docs/audit/20260923_project-review.md into issues as a markdown file, don't index it",
+      "expected_output": "docs/plans-style dated markdown file with one tracer-bullet issue per slice covering H1-H5, M1-M7, L1-L9; AFK/HITL tags; Affected code with file:line read at HEAD; pinned SHA; fail-first rule because findings are unverified; no index edit.",
+      "files": [
+        "docs/audit/20260923_project-review.md"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "plan-to-issues",
+      "prompt": "break docs/plans/20260819_queue-correctness-fixes.md into issues under docs/plans",
+      "expected_output": "Dated markdown issue file covering every item in the plan, Affected code pinned at HEAD, no fail-first header rule unless items are unverified, index question asked.",
+      "files": [
+        "docs/plans/20260819_queue-correctness-fixes.md"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "conversation-to-issues",
+      "prompt": "we just found three bugs in the shipper reconnect logic, write them up as local issues: (1) tcp/tls/udp Reconnect sleeps through the backoff while holding the shipper mutex, so Healthy() and CheckHealth() block for up to the max backoff; (2) healthCheckLoop and the drain worker can both call fanOut.Reconnect for the same target, and the second call closes the connection the first just opened; (3) FanOutShipper.Reconnect checks Healthy() before calling Reconnect, which is not atomic with the reconnect itself. We found these by reading the code, not by testing.",
+      "expected_output": "Markdown issue file sourced from conversation, 2-3 slices mapping to bugs 1-3, Affected code in internal/shipper/{tcp,tls,udp,fanout}.go and internal/pipeline/pipeline.go with line numbers at HEAD, fail-first rule present.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "eval_name": "feature-to-issues",
+      "prompt": "we want a Prometheus-style metrics endpoint in logdrop: per-channel events received/shipped/dropped, disk queue depth and disk usage, whether spill is active, and per-output connection health. It should be off by default with a configurable listen address. Break it into issues as a markdown file.",
+      "expected_output": "Dated issue file where items are requirements: integration points pinned with file:line at HEAD, new files marked (new) with no line numbers, test-first criteria (fail before, pass after), no 'close as not confirmed' rule, a thin end-to-end first slice, AFK/HITL tags, index question asked.",
+      "files": []
+    }
+  ]
+}

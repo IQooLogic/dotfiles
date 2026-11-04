@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{PROJECT_NAME}} — Slice Plan · {{TASK}}</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-elev: #11151c;
+    --bg-elev-2: #161b25;
+    --border: #1f2632;
+    --border-strong: #2a3344;
+    --text: #e6e9ef;
+    --text-dim: #98a2b3;
+    --text-muted: #6b7280;
+    --accent: #7c9cff;
+    --accent-2: #a78bfa;
+    --behavior: #fbbf24;
+    --mechanical: #60a5fa;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.35);
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f7f8fb;
+      --bg-elev: #ffffff;
+      --bg-elev-2: #ffffff;
+      --border: #e6e8ee;
+      --border-strong: #d6d9e1;
+      --text: #0f172a;
+      --text-dim: #475569;
+      --text-muted: #64748b;
+      --accent: #4f6df5;
+      --accent-2: #8b5cf6;
+      --behavior: #d97706;
+      --mechanical: #2563eb;
+      --ok: #059669;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 6px 18px rgba(15,23,42,.06);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 80% -200px, rgba(124,156,255,.12), transparent 60%),
+                radial-gradient(900px 500px at -10% 10%, rgba(167,139,250,.10), transparent 55%),
+                var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 24px 96px; }
+  header.page {
+    display: flex; flex-direction: column; gap: 12px;
+    padding-bottom: 28px; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--text-dim);
+  }
+  .eyebrow .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 0 0 4px rgba(124,156,255,.15);
+  }
+  h1 { margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; }
+  h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { color: var(--text-dim); font-size: 16px; max-width: 70ch; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 16px; margin-top: 4px;
+    color: var(--text-muted); font-size: 13px;
+  }
+  .meta code, .inline-code {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 6px; font-size: 12px; font-family: var(--mono);
+  }
+
+  /* The estimate banner. Every number on this page is a guess made before a
+     file was touched; the page says so once, loudly, at the top. */
+  .banner {
+    display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start;
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--warn) 12%, var(--bg-elev)),
+      color-mix(in srgb, var(--warn) 5%, var(--bg-elev)));
+    border: 1px solid color-mix(in srgb, var(--warn) 32%, var(--border));
+    border-radius: var(--radius); padding: 16px 18px; margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .banner .icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--warn) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
+  }
+  /* The mark is an SVG, not a glyph. Centring a glyph centres its line box,
+     and the ink inside that box sits wherever the font's ascent and descent
+     put it — for a symbol the sans stack does not carry, that is whatever
+     fallback font answered. `display: block` keeps the svg out of inline
+     layout too, so no baseline or half-leading enters the centring. */
+  .banner .icon svg { display: block; }
+  .banner strong { color: var(--text); }
+  .banner p { margin: 0; color: var(--text-dim); font-size: 13.5px; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; margin-bottom: 28px;
+  }
+  .stat {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .stat .num { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .stat .label {
+    margin-top: 6px; font-size: 12px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: .08em;
+  }
+  .stat.behavior .num { color: var(--behavior); }
+  .stat.mechanical .num { color: var(--mechanical); }
+  .stat.lines .num { color: var(--accent); }
+  .stat.untouched .num { color: var(--bad); }
+
+  section.card {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px; margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  section.card > h2 {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 4px; font-size: 18px; letter-spacing: -0.01em;
+  }
+  section.card > h2 .icon {
+    width: 28px; height: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; font-size: 15px; line-height: 1;
+    background: var(--bg-elev-2); border: 1px solid var(--border-strong);
+  }
+  section.card > .lede { color: var(--text-dim); font-size: 13px; margin: 0 0 16px; }
+
+  .summary {
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--accent) 8%, var(--bg-elev)),
+      color-mix(in srgb, var(--accent-2) 8%, var(--bg-elev)));
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  }
+  .summary p { margin: 0 0 10px; max-width: 78ch; }
+  .summary p:last-child { margin-bottom: 0; }
+  .summary strong { color: var(--text); }
+
+  .tag {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+    border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .tag.behavior   { color: var(--behavior);   background: color-mix(in srgb, var(--behavior) 14%, transparent);   border-color: color-mix(in srgb, var(--behavior) 30%, transparent); }
+  .tag.mechanical { color: var(--mechanical); background: color-mix(in srgb, var(--mechanical) 14%, transparent); border-color: color-mix(in srgb, var(--mechanical) 30%, transparent); }
+
+  .scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .09em; color: var(--text-muted);
+    padding: 0 12px 8px; border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+  }
+  thead th.num, td.num { text-align: right; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr.slice-head td { background: var(--bg-elev-2); }
+  tbody tr.slice-head td:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+  tbody tr.slice-head td:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+  td.id { font-family: var(--mono); color: var(--text-dim); width: 34px; }
+  td.path, td.num { font-family: var(--mono); font-size: 12.5px; }
+  td.path { color: var(--text); word-break: break-all; }
+  td.reason { color: var(--text-dim); }
+  .est { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
+  .dim { color: var(--text-muted); }
+  .basis {
+    margin: 6px 0 0; font-size: 12.5px; color: var(--text-muted);
+    padding-left: 10px; border-left: 2px solid var(--border-strong);
+  }
+  .basis .k {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .09em;
+    color: var(--text-dim); font-weight: 600; margin-right: 6px;
+  }
+
+  ol.questions { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 8px; color: var(--text-dim); }
+  ol.questions strong { color: var(--text); }
+
+  footer.page {
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border);
+    color: var(--text-muted); font-size: 12.5px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 26px; }
+    .wrap { padding: 32px 16px 64px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- BEGIN SECTION: header -->
+    <header class="page">
+      <span class="eyebrow"><span class="dot"></span> {{PROJECT_NAME}} · Slice Plan</span>
+      <h1><span class="accent">{{SLICE_COUNT_PHRASE}}</span> — {{TASK}}</h1>
+      <p class="subtitle">{{SUBTITLE}}</p>
+      <!-- SLICE_COUNT_PHRASE agrees with its noun: "1 slice", "7 slices".
+           No branch is named here. The task's branch is cut after this plan is
+           approved, so at render time it does not exist and the ledger's
+           `branch` is null; BASE_BRANCH is what it will be cut off, and is the
+           only branch fact that is true on this page. REPORTS.md, "Why the plan
+           does not name the branch".
+           PLAN_STATUS is `awaiting approval` or `approved`, read from the
+           ledger's plan_report.acknowledged. This page is written twice and only
+           twice: once for the approval, once the moment approval lands. -->
+      <div class="meta">
+        <span>Cut off: <code>{{BASE_BRANCH}}</code></span>
+        <span>Status: <code>{{PLAN_STATUS}}</code></span>
+        <span>Date: <code>{{DATE_ISO}}</code></span>
+      </div>
+    </header>
+    <!-- END SECTION: header -->
+
+    <!-- BEGIN SECTION: banner -->
+    <div class="banner">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 8.5c2.5-3 5.5-3 8 0s5.5 3 8 0"/>
+        <path d="M4 15.5c2.5-3 5.5-3 8 0s5.5 3 8 0"/>
+      </svg></span>
+      <p><strong>Every line count on this page is an estimate</strong>, made before any file
+      was touched. They come from the evidence shown under each slice — call-site counts,
+      current file sizes, comparable past changes — not from a diff. The closing report
+      prints estimate against actual for every slice, so where these are wrong you will
+      see by how much.</p>
+    </div>
+    <!-- END SECTION: banner -->
+
+    <!-- BEGIN SECTION: stats -->
+    <div class="stats">
+      <div class="stat"><div class="num">{{SLICE_COUNT}}</div><div class="label">Slices</div></div>
+      <div class="stat behavior"><div class="num">{{BEHAVIOR_COUNT}}</div><div class="label">Behavior</div></div>
+      <div class="stat mechanical"><div class="num">{{MECHANICAL_COUNT}}</div><div class="label">Mechanical</div></div>
+      <!-- EST_LINES_TOTAL sums the low bounds and the high bounds separately and
+           renders `low–high`. An `unknown` estimate is never counted as zero: it
+           is excluded and counted, and EST_UNKNOWN_NOTE carries ` · n unknown`
+           into the label, or is empty. REPORTS.md, "Adding up estimates". -->
+      <div class="stat lines"><div class="num">~{{EST_LINES_TOTAL}}</div><div class="label">Est. lines{{EST_UNKNOWN_NOTE}}</div></div>
+      <div class="stat"><div class="num">{{FILE_COUNT}}</div><div class="label">Files changed</div></div>
+      <div class="stat untouched"><div class="num">{{UNTOUCHED_COUNT}}</div><div class="label">Affected, untouched</div></div>
+    </div>
+    <!-- END SECTION: stats -->
+
+    <!-- BEGIN SECTION: summary -->
+    <section class="card summary">
+      <h2><span class="icon">✦</span> Summary</h2>
+      <!-- 2–4 short paragraphs. What the task is; how it was cut and why in that
+           order; where the risk sits; what is deliberately left out. Name the
+           riskiest slice and the largest one by id. No number here that is not
+           also in a table below. -->
+      {{SUMMARY_PARAGRAPHS}}
+    </section>
+    <!-- END SECTION: summary -->
+
+    <!-- BEGIN SECTION: steps -->
+    <section class="card">
+      <h2><span class="icon">☰</span> The slices, in order</h2>
+      <p class="lede">Each one is built, verified and gated on its own. A slice may only
+      start once every slice it depends on is reviewed.</p>
+      <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Tier</th>
+            <th>Intent</th>
+            <th>Depends on</th>
+            <th class="num">Est. lines</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- BEGIN SLICE -->
+          <tr class="slice-head">
+            <td class="id num">{{SLICE_ID}}</td>
+            <td><span class="tag {{SLICE_TIER}}">{{SLICE_TIER}}</span></td>
+            <td>
+              {{SLICE_INTENT}}
+              <p class="basis"><span class="k">est. from</span>{{SLICE_BASIS}}</p>
+            </td>
+            <!-- SLICE_DEPENDS is comma-separated ids ascending, or the word
+                 `none` — never blank, which reads as an omission. -->
+            <td class="dim">{{SLICE_DEPENDS}}</td>
+            <td class="num est">{{SLICE_EST}}</td>
+          </tr>
+          <!-- BEGIN SLICE_FILE -->
+          <tr>
+            <td></td>
+            <td></td>
+            <td class="path" colspan="2">{{FILE_PATH}}</td>
+            <td class="num est">{{FILE_EST}}</td>
+          </tr>
+          <!-- END SLICE_FILE -->
+          <!-- repeat SLICE_FILE per file in this slice -->
+          <!-- END SLICE -->
+
+          <!-- repeat the SLICE block once per slice, in id order -->
+
+        </tbody>
+      </table>
+      </div>
+    </section>
+    <!-- END SECTION: steps -->
+
+    <!-- BEGIN SECTION: blast-changed -->
+    <section class="card">
+      <h2><span class="icon">◎</span> Blast radius — files that change</h2>
+      <p class="lede">One row per file across the whole task. A file appearing in three
+      or more slices is worth questioning: either it is the seam the work runs along, or
+      the cut is wrong.</p>
+      <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th class="num">Est. lines</th>
+            <th>Slices</th>
+            <th>What happens to it</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- BEGIN CHANGED_FILE -->
+          <tr>
+            <td class="path">{{BR_PATH}}</td>
+            <td class="num est">{{BR_EST}}</td>
+            <td class="dim">{{BR_SLICES}}</td>
+            <td class="reason">{{BR_NOTE}}</td>
+          </tr>
+          <!-- END CHANGED_FILE -->
+
+          <!-- repeat per distinct file, largest estimate first.
+               BR_SLICES is the slice *ids* touching this file, comma-separated
+               ascending — `3, 5, 7`, not `3`. The ids say where to look and the
+               count is still visible in the list, which is why this column is
+               left-aligned text rather than a number.
+               BR_EST sums this file's `est` across those slices by the range
+               rule; BR_NOTE is its `files[].note`, the same clause the slice
+               card's `Files` line carries, joined where several slices touch it. -->
+
+        </tbody>
+      </table>
+      </div>
+    </section>
+    <!-- END SECTION: blast-changed -->
+
+    <!-- BEGIN SECTION: blast-untouched -->
+    <section class="card">
+      <h2><span class="icon">⌖</span> Blast radius — affected, but not changed</h2>
+      <p class="lede">Files this task reaches without editing: callers left on the far side
+      of a package seam, exported surface whose shape moves under them, tests that will
+      need updating later. This is the half of a blast radius a file list cannot show, and
+      the half that produces surprises after the branch merges.</p>
+      <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>File or surface</th>
+            <th>How this task reaches it</th>
+            <th>Handled by</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- BEGIN UNTOUCHED_FILE -->
+          <tr>
+            <td class="path">{{UT_PATH}}</td>
+            <td class="reason">{{UT_REASON}}</td>
+            <td class="dim">{{UT_HANDLED_BY}}</td>
+          </tr>
+          <!-- END UNTOUCHED_FILE -->
+
+          <!-- repeat per affected-but-unchanged file. One row per entry in a
+               slice's `untouched` list, which is {path, reason, handled_by} — the
+               three columns above, in order.
+               UT_HANDLED_BY renders `slice <id>`, or "not planned" where
+               handled_by is null — and "not planned" is the row the reviewer must
+               see, so it is a stated value rather than an empty cell. -->
+
+        </tbody>
+      </table>
+      </div>
+    </section>
+    <!-- END SECTION: blast-untouched -->
+
+    <!-- BEGIN SECTION: what-happens-next -->
+    <section class="card">
+      <h2><span class="icon">⏻</span> What happens next</h2>
+      <p class="lede">Approving this plan approves the cut, not the code. Every slice still
+      comes back to you with its own diff before the next one starts.</p>
+      <ol class="questions">
+        <li><strong>Edits are blocked until you approve this plan.</strong> Nothing is built
+        while it sits unacknowledged.</li>
+        <li><strong>Each slice arrives as a card plus its diff</strong> — files with their
+        real line counts, what was verified, what was guessed, what was left undone, and
+        where the risk is.</li>
+        <li><strong>A behavior slice asks you three questions</strong>: one decision made
+        without knowing your preference, one about what else the change touches, and one
+        fact visible only in the diff. A mechanical slice asks one: is this really
+        mechanical?</li>
+        <li><strong>Nothing proceeds until you answer.</strong> Rejecting a slice records a
+        lesson that binds every slice after it.</li>
+        <li><strong>At the end you get a closing report</strong> — estimate against actual,
+        every verdict, every lesson, and the commits, on a branch of their own cut off
+        <code class="inline-code">{{BASE_BRANCH}}</code>, for you to merge or discard. That
+        branch is cut once you approve this plan, so nothing is left behind if you do not.</li>
+      </ol>
+    </section>
+    <!-- END SECTION: what-happens-next -->
+
+    <footer class="page">
+      <span>Rendered from <code class="inline-code">{{LEDGER_PATH}}</code> · regenerate any time; it holds every number here</span>
+      <span>{{PROJECT_NAME}} · {{DATE_ISO}}</span>
+    </footer>
+
+  </div>
+</body>
+</html>

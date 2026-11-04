@@ -1,0 +1,9 @@
+# Docs Index
+status: active
+date: {{DATE}}
+
+Flat index of every doc under `docs/`, sorted by date descending. Update it whenever a
+doc is created, renamed, or archived.
+
+| Date | File | Summary |
+|------|------|---------|

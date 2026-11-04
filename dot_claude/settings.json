@@ -2,6 +2,9 @@
   "attribution": {
     "commit": ""
   },
+  "permissions": {
+    "defaultMode": "auto"
+  },
   "model": "opus[1m]",
   "hooks": {
     "PreToolUse": [
@@ -85,11 +88,11 @@
       "effortLevel": "high"
     }
   },
-  "autoUpdatesChannel": "latest",
+  "autoUpdatesChannel": "stable",
   "tui": "fullscreen",
   "editorMode": "normal",
   "switchModelsOnFlag": false,
-  "skipAutoPermissionPrompt": true,
+  "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
-  "inputNeededNotifEnabled": true
+  "skipAutoPermissionPrompt": true
 }

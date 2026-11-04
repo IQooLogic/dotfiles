@@ -1,0 +1,9 @@
+package {{NAME}}
+
+import "testing"
+
+func TestVersionIsSet(t *testing.T) {
+	if Version == "" {
+		t.Fatal("Version is empty; it must carry the module version")
+	}
+}
