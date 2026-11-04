@@ -8,9 +8,7 @@ Host gitlab.arma
 Host github.com
   Hostname github.com
   User git
-  IdentityFile "~/.ssh/git_auth"
-  HostKeyAlgorithms ssh-rsa
-  PubkeyAcceptedKeyTypes ssh-rsa
+  IdentityFile "~/.ssh/github_ed25519"
  
 Host ast.gitlab
   Hostname ast.gitlab
