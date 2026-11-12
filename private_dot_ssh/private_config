@@ -65,3 +65,10 @@ Host 135.181.82.78
   IdentityFile "~/.ssh/gitlab"
   HostKeyAlgorithms ssh-ed25519
   PubkeyAcceptedKeyTypes ssh-ed25519
+
+Host 37.27.159.82
+  Hostname 37.27.159.82
+  User milos
+  IdentityFile "~/.ssh/github_ed25519"
+  HostKeyAlgorithms ssh-ed25519
+  PubkeyAcceptedKeyTypes ssh-ed25519

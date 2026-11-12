@@ -3,8 +3,9 @@ name: go-toolsmith
 description: >
   Two-mode skill for Go source-code tooling. VERIFY mode: runs the ordered verification
   pipeline (go mod tidy → go build → go generate → go vet → go fix → golangci-lint →
-  go test -race) against any generated or modified Go code, report only — activate automatically after every IMPLEMENTATION phase
-  completes and before any REFACTOR/PR gate. BUILD mode: reference for constructing custom
+  govulncheck → go test -race, optional fuzz) against any generated or modified Go
+  code, report only — activate automatically after every IMPLEMENTATION phase completes
+  and before any REFACTOR/PR gate. BUILD mode: reference for constructing custom
   analyzers (go/analysis), AST rewriters (go/ast), and x/tools-based codegen tools —
   activate manually with "@go-toolsmith" or at the PLANNER gate when the task itself
   involves building Go tooling. Never auto-trigger on tasks that only mention x/tools
@@ -45,7 +46,8 @@ Targets Go 1.26+ (verified on 1.27), current `golang.org/x/tools`, and golangci-
   ```go
   // [go-toolsmith] layer=<ast|analysis|packages|ssa> mode=<inspect|rewrite|generate|migrate>
   ```
-- On completion: run VERIFY — `bash ~/.claude/skills/go-toolsmith/scripts/verify.sh`.
+- While iterating: `verify.sh --changed` checks only touched packages and their importers.
+- On completion: run VERIFY — `bash ~/.claude/skills/go-toolsmith/scripts/verify.sh` (full run).
 - On `VERIFY:ACTION`: apply the named fix (`go mod tidy` / `go generate ./...` / `go fix ./...`),
   then re-run VERIFY. VERIFY itself never modifies files.
 
@@ -54,6 +56,6 @@ Targets Go 1.26+ (verified on 1.27), current `golang.org/x/tools`, and golangci-
 - Refuse hand-rolled AST comparison tests.
 
 ### REFACTOR / PR gate
-- MUST have `VERIFY:PASS` or `VERIFY:WARN` from the latest run in context before emitting a commit.
+- MUST have `VERIFY:PASS` or `VERIFY:WARN` from the latest **full** run (no `--changed`) in context before emitting a commit.
 - If `VERIFY:WARN` present: document findings in PR description.
 - If `VERIFY:ACTION` or any `VERIFY:*_FAIL` present: block commit, return to IMPLEMENTATION.

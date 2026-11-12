@@ -8,6 +8,7 @@
 - Do not make autonomous decisions in stop hooks or automated phases — report findings only, never revert, modify, or act unilaterally
 - When referencing project docs, read `docs/index.md` first to avoid scanning the full tree
 - When a task is ambiguous, ask once with a concrete proposal rather than proceeding on assumption
+- Docker containers you start (any project) are shut down before the task ends, also when it fails: `make down` if the Makefile has it, else `docker compose down` with the same `--profile` flags, else `docker rm -f`; then check `docker ps -a` (a plain `down` skips profiled services: `--profile '*'` catches them). Never `down -v` unless asked; ask before stopping a stack that was already running
 
 ## Never
 

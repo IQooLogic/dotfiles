@@ -7,13 +7,16 @@ Scope: all packages touched in the current task (`./...` unless narrower).
 **Table of Contents**
 
 - [Run](#run)
+- [Scope — --changed](#scope)
 - [Step 0 — Pre-flight](#step-0)
 - [Step 1 — Build](#step-1)
 - [Step 1b — go:generate freshness](#step-1b)
 - [Step 2 — go vet](#step-2)
 - [Step 3 — go fix](#step-3)
 - [Step 4 — Static Analysis](#step-4)
+- [Step 4d — govulncheck](#step-4d)
 - [Step 5 — Tests](#step-5)
+- [Step 6 — Fuzz (opt-in)](#step-6)
 - [Gate Summary](#gate-summary)
 - [Output Format](#output-format)
 
@@ -24,7 +27,12 @@ Scope: all packages touched in the current task (`./...` unless narrower).
 ```bash
 bash ~/.claude/skills/go-toolsmith/scripts/verify.sh            # from inside the module
 bash ~/.claude/skills/go-toolsmith/scripts/verify.sh --pkgs "./internal/... ./cmd/foo"
+bash ~/.claude/skills/go-toolsmith/scripts/verify.sh --changed          # inner loop: touched packages only
+bash ~/.claude/skills/go-toolsmith/scripts/verify.sh --fuzz 10s         # opt-in fuzzing
 ```
+
+Use `--changed` for fast iteration inside IMPLEMENTATION; the REFACTOR/PR gate needs a
+full run (no `--changed`).
 
 | Flag | Effect |
 |------|--------|
@@ -33,6 +41,20 @@ bash ~/.claude/skills/go-toolsmith/scripts/verify.sh --pkgs "./internal/... ./cm
 | `--vettool PATH` | Project analyzer for Step 4c |
 | `--no-generate` | Skip Step 1b |
 | `--timeout DUR` | `go test -timeout` per test binary (default `120s`, `0` disables) |
+| `--changed [REF]` | Only packages changed vs `REF` (default `HEAD`) plus their importers — see [Scope](#scope). Exclusive with `--pkgs` |
+| `--shuffle VAL` | Test order: `on` (default), `off`, or a seed to reproduce a failure |
+| `--fuzz DUR` | Opt-in Step 6: fuzz each `Fuzz*` target for `DUR` (`10s`, `1m`, or `500x`) |
+
+**Missing tools are never silent** — each is reported with its install command:
+
+| Tool | Needed for | When missing | Install |
+|------|-----------|--------------|---------|
+| golangci-lint | Step 4a | falls back to staticcheck | `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest` (or `pacman -S golangci-lint`) |
+| staticcheck | Step 4b fallback | both missing → `LINT_MISSING` (WARN) | `go install honnef.co/go/tools/cmd/staticcheck@latest` |
+| govulncheck | Step 4d | INFO, step skipped | `go install golang.org/x/vuln/cmd/govulncheck@latest` |
+| C compiler | `-race` in Step 5 | `RACE_UNAVAILABLE` (BLOCK) | `pacman -S gcc` / `apt install build-essential` / `dnf install gcc` |
+| python3 | exact lint + vuln classification | text-parsed fallback, labelled | `pacman -S python` / `apt install python3` |
+| git | `--changed`, Step 1b subset pass | full scope / full copy, labelled | `pacman -S git` / `apt install git` |
 
 | Exit | Status | Next |
 |------|--------|------|
@@ -44,6 +66,32 @@ bash ~/.claude/skills/go-toolsmith/scripts/verify.sh --pkgs "./internal/... ./cm
 Relay the script's report verbatim. Use the sections below to interpret findings and
 choose the fix. Run steps by hand only if the script cannot run — same order, same gates,
 still report only.
+
+---
+
+## Scope — `--changed` {#scope}
+
+Selects packages instead of `./...`:
+
+1. Files changed vs `REF` — `git diff REF` (staged + unstaged) plus untracked, not ignored.
+2. Each changed file maps to its nearest enclosing package directory, so `testdata/` and
+   embedded-asset changes count for their package.
+3. Plus every package that imports a changed one (deps and direct test imports), and any
+   package whose dependencies no longer resolve (a changed package was deleted).
+
+Without step 3, changing a signature in package A would pass while its caller B no longer
+builds. The report shows `N changed + M dependent package(s)`; the list is in
+`0-scope-packages.txt`.
+
+| Situation | Scope |
+|-----------|-------|
+| `go.mod` / `go.sum` / `go.work` changed | Whole module — a dependency bump can affect anything |
+| No package affected (docs-only change) | `./...`, noted as INFO |
+| Not a git repo / git missing | `./...`, noted as INFO |
+| Unknown `REF` | Usage error, exit 64 |
+
+`go mod tidy` and Step 1b (generate) stay module-wide regardless: generated code in an
+unchanged package (e.g. mocks) can depend on a changed one.
 
 ---
 
@@ -272,6 +320,28 @@ Any finding → `[VERIFY:CUSTOM_FAIL]` (BLOCK) — the project defined it to enf
 Check `./bin/`, `./.tools/`, `$(go env GOPATH)/bin/`, and `tool` lines in `go.mod`
 (`go tool <name>`) before assuming absent.
 
+### 4d — govulncheck {#step-4d}
+
+```bash
+govulncheck -format json ./...
+```
+
+Reports only vulnerabilities whose vulnerable **function is actually called** from the
+checked packages (symbol-level reachability). Imported-but-not-called and required-only
+findings stay in `4d-vuln.json` and are not reported.
+
+| Finding | Level | Fix |
+|---------|-------|-----|
+| Called, in a dependency | **ACTION** `VULN_DEP` | IMPLEMENTATION upgrades the module to the fixed version shown |
+| Called, in the standard library | **WARN** `VULN_STDLIB` | Upgrade the Go toolchain — outside the task, but record it in the PR |
+| govulncheck failed (offline, DB unreachable) | **WARN** `VULN_ERROR` | Needs network access to `vuln.go.dev` |
+| Not installed | INFO | `go install golang.org/x/vuln/cmd/govulncheck@latest` |
+
+Each finding shows the ID, module@version, fixed version, summary, and one call path
+from your code to the vulnerable function. Without python3 the script falls back to text
+mode (exit 3 = called vulnerabilities) and reports them all as `VULN_DEP`, labelled
+`text-parsed`.
+
 ---
 
 ## Step 5 — Tests {#step-5}
@@ -282,6 +352,11 @@ CGO_ENABLED=1 go test -race -count=1 -timeout=120s ./...    # script: --timeout 
 
 `-race` requires `CGO_ENABLED=1` and a C toolchain. No C compiler →
 `[VERIFY:RACE_UNAVAILABLE]` (BLOCK). Never silently drop `-race`.
+
+**Shuffle:** tests run with `-shuffle=on` (random order) to expose tests that depend on
+run order. On failure the findings start with a reproduce line per failing package:
+`go test -race -count=1 -shuffle=<seed> <pkg>` (or `verify.sh --shuffle <seed>`). A test
+that fails only for some seeds shares state with another test — fix the shared state.
 
 **Gate:** exit 0 → PASS.
 **On failure:** `[VERIFY:TEST_FAIL]` (BLOCK). Diagnose before fixing.
@@ -307,6 +382,28 @@ go test ./... -run TestAnalyzer -v
 
 ---
 
+## Step 6 — Fuzz (opt-in) {#step-6}
+
+```bash
+verify.sh --fuzz 10s       # each Fuzz* target, 10s each; also accepts 500x (iterations)
+```
+
+Runs only with `--fuzz`, and only when nothing earlier blocked. Every `Fuzz*` target in
+scope gets its own `go test -run='^$' -fuzz='^Target$' -fuzztime=DUR` (Go fuzzes one
+target per run), so cost is roughly DUR × targets.
+
+Fuzzing writes failing inputs into `testdata/fuzz/` — so it runs in a temp copy-on-write
+clone (same mechanism as Step 1b) and the real tree stays untouched. Failing inputs are
+copied to `<log-dir>/fuzz-inputs/`.
+
+**Gate:** all targets pass → PASS.
+**On failure:** `[VERIFY:FUZZ_FAIL]` (BLOCK). Findings show the panic/failure, the saved
+input, and where to copy it (`<pkg>/testdata/fuzz/<Target>/<id>`) so it becomes a permanent
+regression case that plain `go test` replays.
+**Cannot list or copy:** `[VERIFY:FUZZ_ERROR]` (WARN).
+
+---
+
 ## Gate Summary {#gate-summary}
 
 ```
@@ -325,10 +422,15 @@ go test ./... -run TestAnalyzer -v
           plugin binary stale  → LINT_PLUGIN_STALE   WARN    continue
           plugin binary absent → LINT_PLUGIN_MISSING ACTION  continue (4b runs)
           custom analyzer      → CUSTOM_FAIL      FAIL    stop
+[Step 4d] called vuln, dep     → VULN_DEP         ACTION  continue
+          called vuln, stdlib  → VULN_STDLIB      WARN    continue
+          govulncheck failed   → VULN_ERROR       WARN    continue
 [Step 5]  go test -race        → TEST_FAIL        FAIL
           timeout exceeded     → TEST_TIMEOUT     FAIL
           data race            → RACE_FAIL        FAIL
           no C compiler        → RACE_UNAVAILABLE FAIL
+[Step 6]  fuzz (opt-in)        → FUZZ_FAIL        FAIL
+          cannot list/copy     → FUZZ_ERROR       WARN
 ```
 
 Overall status = worst level: PASS < WARN < ACTION < FAIL.

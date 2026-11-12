@@ -1,2 +1,4 @@
 .config/nvim/lazy-lock.json
 .bashrc
+.claude/skills/.trash
+.claude/skills/.trash/**
