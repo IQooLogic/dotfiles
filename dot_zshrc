@@ -22,6 +22,7 @@ source /usr/share/cachyos-zsh-config/cachyos-config.zsh
 
 
 export PATH="$HOME/.local/bin:$PATH"
+export SSH_ASKPASS=/usr/bin/ksshaskpass
 
 export GOROOT=/usr/lib/go
 export GOPATH=$HOME/go

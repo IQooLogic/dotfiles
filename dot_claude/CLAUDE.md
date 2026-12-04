@@ -17,7 +17,18 @@
 - Autonomous action in hooks or post-phase gates — report only
 - Retroactive renaming or re-dating of docs
 - Deleting docs — archive them instead
-- Generating `docs/index.md` or applying the docs convention in repos that do not already use the `docs/` structure below
+- Generating `docs/index.md` or applying the docs convention in repos that do not already use the `docs-convention` skill's `docs/` structure
+
+## Replies
+
+- Do not refer to a doc item by its ID alone (D12, P1, R13, Q2, §7.3). The reader does not
+  know what the ID means. Say what the item is in a short phrase.
+  - Bad: "This breaks R2, so it goes in P1."
+  - Good: "This breaks the rule that the LLM never writes the world, so it goes in the
+    SSH phase."
+- Write these phrases in ASD-STE100 style: short sentences, active voice, simple tenses,
+  one word for one meaning. You do not have to load the `simple-english` skill for this.
+- This rule is for replies only. Docs, ADRs, and commits keep their IDs.
 
 ## Knowledge base (`kb` skill, vault `~/Dropbox/Notes/knowledge`)
 
@@ -38,72 +49,16 @@
 - Table-driven tests with `t.Run`; hand-written mocks, no mock-gen frameworks
 - All errors wrapped with context: `fmt.Errorf("component: action: %w", err)`
 - `golangci-lint` must pass before any phase gate closes
-- Verification order: `go mod tidy` → `go build ./...` → `go vet ./...` → `go fix ./...` → `golangci-lint run` → `go test -race ./...`
+- Verification order (same as the `go-toolsmith` skill, VERIFY mode): `go mod tidy` → `go build ./...` → `go generate ./...` → `go vet ./...` → `go fix ./...` → `golangci-lint run` → `govulncheck ./...` → `go test -race ./...`
+- `govulncheck` missing: install it with `go install golang.org/x/vuln/cmd/govulncheck@latest` (it goes to `$(go env GOPATH)/bin`, which must be on `PATH`)
+- Only `govulncheck` failed or was skipped, and all other steps passed: re-run only `govulncheck` with the same package pattern, not the full order. Exit 0 = clean. Exit 3 = vulnerable code is called: report the IDs and fixed versions, do not upgrade without approval. Other exit codes = tool or network error (it needs `vuln.go.dev`): report the error
 
 ## Docs Convention
 
-### Structure
-
-```
-docs/
-  plans/       # phased build plans, roadmaps
-  specs/       # functional and technical specifications
-  adrs/        # architecture decision records (project-scoped, point-in-time)
-  research/    # technology comparisons, tradeoffs, reusable cross-project reference
-  benchmarks/  # performance results, profiling data, comparisons
-  notes/       # catch-all for everything else
-  archive/     # superseded docs — move here, never delete
-  index.md     # flat index of all docs with one-line summaries
-```
-
-### Naming
-
-```
-docs/<dir>/YYYYMMDD_<slug>.md
-```
-
-- Date = creation date, never changed retroactively
-- Slug: lowercase, hyphen-separated, no spaces
-
-Examples:
-
-```
-docs/specs/20260319_mantis-fingerprinting.md
-docs/adrs/20260319_logdrop-transport-format.md
-docs/research/20260319_json-vs-syslog-framing.md
-docs/benchmarks/20260319_archibald-ingest-throughput.md
-```
-
-### Front-matter
-
-Every doc must open with:
-
-```
-# Title
-status: draft | active | superseded
-date: YYYY-MM-DD
-supersedes: <filename>  # if applicable
-```
-
-### index.md
-
-Maintain as a flat list sorted by date descending:
-
-```
-| Date       | File                                        | Summary                              |
-|------------|---------------------------------------------|--------------------------------------|
-| 2026-03-19 | specs/20260319_mantis-fingerprinting.md     | JA4/JA4T TLS fingerprinting spec     |
-| 2026-03-19 | research/20260319_json-vs-syslog-framing.md | Why NDJSON over syslog for transport |
-```
-
-Update `index.md` every time a doc is created, renamed, or archived.
-
-### Rules
-
-- Apply this convention automatically when creating any plan, spec, ADR, research doc, or benchmark — no confirmation needed
-- Only apply this convention in repos where `docs/` already follows this structure
-- ADRs are project-specific and point-in-time; research docs are reusable and cross-project
-- When a decision is superseded: move old doc to `archive/`, update its status to `superseded`, update `index.md`
+- The `docs-convention` skill holds the full convention: folders, file names, front-matter, `index.md` format, and supersession. Load it for any work under `docs/`
+- Apply it automatically when you create a plan, spec, ADR, research doc, benchmark, or postmortem — no confirmation needed
+- Apply it only in repos where `docs/` already follows its structure
+- Update `docs/index.md` every time a doc is created, renamed, or archived
 
 ## Commit Convention
 
