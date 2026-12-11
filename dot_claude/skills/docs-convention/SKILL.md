@@ -1,6 +1,6 @@
 ---
 name: docs-convention
-description: Use whenever creating, naming, moving, or referencing any file under a docs/ directory — plans, specs, ADRs, research, benchmarks, postmortems, notes. Trigger on "write a spec", "create a plan", "document this decision", "write up research on", "record a benchmark", or questions about where to put a doc or how to name it. Only applies in repos where docs/ already follows the structure below.
+description: Use whenever creating, naming, moving, or referencing any file under a docs/ directory — plans, specs, ADRs, research, benchmarks, postmortems, notes. Trigger on "write a spec", "create a plan", "document this decision", "write up research on", "record a benchmark", or questions about where to put a doc or how to name it. Also use to check which docs a code change affects (`docs-impact` tool, `covers` field). Only applies in repos where docs/ already follows the structure below.
 ---
 
 # Docs Convention
@@ -30,9 +30,14 @@ docs/
 
 ```yaml
 # Title
-status: draft | active | superseded
+status: draft | active | done | superseded
 date: YYYY-MM-DD
 ```
+
+- `draft`: not yet accepted.
+- `active`: accepted and in force.
+- `done`: the work the doc describes is finished (mainly plans). The doc stays in its directory; it is not archived.
+- `superseded`: replaced by another doc; moved to `archive/`.
 
 ## Cross-skill front-matter fields (contract — do not rename)
 
@@ -51,6 +56,47 @@ date: YYYY-MM-DD
 | `incident_end`     | postmortem         | docs-lint                            | `YYYY-MM-DD HH:MM TZ`                      |
 | `severity`         | postmortem         | (triage)                             | `SEV-<n>`                                  |
 | `target_completion`| plan               | (schedule)                           | date or `open`                             |
+| `covers`           | spec, plan         | docs-impact, docs-lint               | list of code path globs the doc describes  |
+
+## `covers` field
+
+Lists the code paths a living doc describes, so a tool can map a changed file to the docs that need review.
+
+```yaml
+covers:
+  - internal/config/**        # whole package, any depth
+  - cmd/server/flags.go       # single file
+  - deploy/.env.example       # non-Go files count too: config, SQL, proto, OpenAPI
+```
+
+- Paths are relative to the repo root. `**` matches any depth, `*` one path segment.
+- Default to a package glob; use a single file when the doc describes only that file.
+- No broad globs (`internal/**`, `**/*.go`): they match every change and the list becomes noise.
+- Two docs may cover the same path; a change there lists both.
+- `*_test.go` and `testdata/` never count — a test change does not make a doc wrong.
+- Frozen docs (see Rules) carry no `covers`; if present, it is ignored.
+
+## `docs-impact` tool
+
+Maps changed files to the living docs whose `covers` match them. It ships with this skill in
+`docs-impact/` and runs with `go run` (no install). `-C` runs it from any directory; `-dir`
+names the repo to check — always pass it.
+
+```sh
+DI=~/.claude/skills/docs-convention/docs-impact
+go -C $DI run ./cmd/docs-impact -dir "$PWD"                      # changes since HEAD + untracked
+go -C $DI run ./cmd/docs-impact -dir "$PWD" -base origin/master  # whole branch
+go -C $DI run ./cmd/docs-impact -dir "$PWD" path/a.go path/b.go  # given files (relative to -dir)
+go -C $DI run ./cmd/docs-impact -dir "$PWD" -check               # exit 1 if a covering doc is unchanged
+go -C $DI run ./cmd/docs-impact list -dir "$PWD"                 # living docs + covers; flags docs without covers
+```
+
+- Run it before you finish any task that changed code in a repo with `docs/index.md`. Read every doc it lists; update the ones the change made wrong. It reports only — deciding what to change is your job.
+- `(no living doc)` under a file is information, not an error.
+- After you add or change a `covers` field, run `list` to check that it parses.
+- An error about a `covers` glob means the doc's front matter is broken: fix the glob.
+- A PostToolUse hook can run it after every edit. Setup is one command: `$DI/install-hook.sh` adds it to `~/.claude/settings.json` (`-print` shows the JSON only; `-settings PATH` targets another file; a second run changes nothing). Install it only when the user asks. If the hook is active, its reminders arrive as `docs-impact:` system messages; treat them the same way.
+- Details: `docs-impact/README.md`.
 
 ## Section name contracts (do not rename)
 
@@ -76,3 +122,5 @@ Archived docs appear in the same table with `archive/` prefix in the File column
 - Supersession: update old doc's status to `superseded`, move to `archive/`, update `index.md`. Never delete.
 - When creating any doc: add a row to `docs/index.md` immediately.
 - When looking for docs: read `docs/index.md` first before scanning the tree.
+- Living docs: `specs/` and `plans/` with status `active`. When code matched by their `covers` changes, review and update them in the same change. All other docs are frozen (point-in-time): do not edit them after acceptance; supersede them instead. A plan whose work is finished gets status `done` and becomes frozen.
+- One fact, one owner doc. Other docs and the README link to the owner doc's section; they do not copy the fact.

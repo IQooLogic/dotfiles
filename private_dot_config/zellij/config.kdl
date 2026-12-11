@@ -277,6 +277,7 @@ theme "catppuccin-mocha"
 // Default: "default"
 //
 // default_layout "compact"
+default_layout "dev"
 
 // Choose the mode that zellij uses when starting up.
 // Default: normal

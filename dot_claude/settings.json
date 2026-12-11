@@ -6,7 +6,7 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "skillOverrides": {
     "diagnose": "off",
     "to-issues": "off",
@@ -47,6 +47,18 @@
             "type": "command",
             "command": "bash '/home/milos/.claude/hooks/herdr-agent-state.sh' session",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/lib/go/bin/go -C /home/milos/.claude/skills/docs-convention/docs-impact run ./cmd/docs-impact hook",
+            "timeout": 30
           }
         ]
       }
@@ -95,6 +107,9 @@
     "claude-opus-5-5": {
       "effortLevel": "high",
       "autoCompactWindow": 500000
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     }
   },
   "autoUpdatesChannel": "latest",
