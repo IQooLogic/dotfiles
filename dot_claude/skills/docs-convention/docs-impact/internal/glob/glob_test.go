@@ -46,3 +46,32 @@ func TestMatch(t *testing.T) {
 		})
 	}
 }
+
+func TestEscape(t *testing.T) {
+	tests := []struct {
+		name    string
+		literal string
+		path    string
+		want    bool
+	}{
+		{name: "plain name is unchanged", literal: "internal/config", path: "internal/config/a.go", want: true},
+		{name: "brackets match themselves", literal: "cmd/[odd]", path: "cmd/[odd]/a.go", want: true},
+		{name: "brackets are not a class", literal: "cmd/[odd]", path: "cmd/o/a.go", want: false},
+		{name: "star matches only a star", literal: "a*b", path: "a*b/x", want: true},
+		{name: "star does not match other text", literal: "a*b", path: "axyzb/x", want: false},
+		{name: "question mark and backslash", literal: `q?\z`, path: `q?\z/x`, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pattern := Escape(tt.literal) + "/**"
+			got, err := Match(pattern, tt.path)
+			if err != nil {
+				t.Fatalf("Match(%q) error = %v", pattern, err)
+			}
+			if got != tt.want {
+				t.Errorf("Match(%q, %q) = %v, want %v", pattern, tt.path, got, tt.want)
+			}
+		})
+	}
+}

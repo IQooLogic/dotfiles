@@ -40,8 +40,9 @@ func WriteReport(w io.Writer, report Report) error {
 	return nil
 }
 
-// WriteDocs prints every living doc with its covers, and flags docs without any.
-func WriteDocs(w io.Writer, docs []Doc) error {
+// WriteDocs prints every living doc with its covers, flags docs without any, and lists
+// the README.md files that IgnoreMarker keeps out of reports.
+func WriteDocs(w io.Writer, docs []Doc, ignoredReadmes []string) error {
 	var b strings.Builder
 	for _, doc := range docs {
 		fmt.Fprintln(&b, doc.Path)
@@ -52,8 +53,11 @@ func WriteDocs(w io.Writer, docs []Doc) error {
 			fmt.Fprintf(&b, "  covers %s\n", pattern)
 		}
 	}
-	if len(docs) == 0 {
-		b.WriteString("no living docs (active docs in docs/specs or docs/plans)\n")
+	for _, readme := range ignoredReadmes {
+		fmt.Fprintf(&b, "%s\n  (ignored: has %s)\n", readme, IgnoreMarker)
+	}
+	if len(docs) == 0 && len(ignoredReadmes) == 0 {
+		b.WriteString("no living docs (active docs in docs/specs or docs/plans, README.md below the root)\n")
 	}
 	if _, err := io.WriteString(w, b.String()); err != nil {
 		return fmt.Errorf("impact: write docs: %w", err)

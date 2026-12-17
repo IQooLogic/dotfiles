@@ -68,3 +68,16 @@ func matchSegments(pattern, name []string) bool {
 	}
 	return matchSegments(pattern[1:], name[1:])
 }
+
+// Escape returns a pattern that matches name literally: it puts a backslash before each
+// `*`, `?`, `[` and `\`, the characters path.Match treats as special.
+func Escape(name string) string {
+	var b strings.Builder
+	for _, r := range name {
+		if strings.ContainsRune(`*?[\`, r) {
+			b.WriteByte('\\')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}

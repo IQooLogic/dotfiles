@@ -2,6 +2,8 @@
 //
 // Living docs follow the docs-convention skill: files directly under docs/specs/ and
 // docs/plans/ whose status is `active`. Every other doc is frozen and never reported.
+// A README.md below the repo root is a living doc too: it covers its own folder (see
+// ReadmeDocs).
 package impact
 
 import (
@@ -31,6 +33,9 @@ var livingDirs = []string{"docs/specs", "docs/plans"}
 type Doc struct {
 	Path   string
 	Covers []string
+	// Readme is true for a README.md doc. A changed README.md never points to a README
+	// doc, so editing one README does not flag itself or the READMEs above it.
+	Readme bool
 }
 
 // Hit says that File is matched by Pattern in the `covers` of Doc.
@@ -142,6 +147,9 @@ func Match(docs []Doc, files []string) Report {
 		}
 		covered := false
 		for _, doc := range docs {
+			if doc.Readme && path.Base(file) == ReadmeName {
+				continue
+			}
 			if pattern, ok := firstMatch(doc.Covers, file); ok {
 				report.Hits = append(report.Hits, Hit{File: file, Doc: doc.Path, Pattern: pattern})
 				covered = true

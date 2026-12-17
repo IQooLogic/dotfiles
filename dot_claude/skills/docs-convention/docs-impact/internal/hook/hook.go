@@ -1,7 +1,8 @@
 // Package hook implements the Claude Code PostToolUse hook.
 //
 // After Claude edits or writes a file, the hook tells Claude which living docs cover that
-// file, through `additionalContext`. It only reports: it never edits, never blocks the
+// file (active specs and plans, and the README.md files in the folders above it), through
+// `additionalContext`. It only reports: it never edits, never blocks the
 // tool, and stays silent outside repos that follow the docs convention. Each doc is
 // reported once per session, so repeated edits to one package do not repeat the reminder.
 package hook
@@ -69,11 +70,16 @@ func Run(r io.Reader, w io.Writer, stateDir string) error {
 		return fmt.Errorf("hook: path of %s relative to %s: %w", file, root, err)
 	}
 
+	changed := []string{filepath.ToSlash(rel)}
 	docs, err := impact.LoadLivingDocs(root)
 	if err != nil {
 		return fmt.Errorf("hook: %w", err)
 	}
-	report := impact.Match(docs, []string{filepath.ToSlash(rel)})
+	readmes, err := impact.ReadmeDocs(root, changed)
+	if err != nil {
+		return fmt.Errorf("hook: %w", err)
+	}
+	report := impact.Match(append(docs, readmes...), changed)
 	if len(report.Hits) == 0 {
 		return nil
 	}

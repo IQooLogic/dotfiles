@@ -41,8 +41,11 @@ Usage:
       the repo (default: the working dir). With no FILE, the changed files come from
       git: changes since REF (default HEAD) plus untracked files. FILE paths are
       relative to DIR. -check exits 1 when a covering doc is not among the changed files.
+      Living docs are active docs in docs/specs and docs/plans, and each README.md
+      below the repo root, which covers its own folder.
   docs-impact list [-dir DIR]
-      List living docs (active, in docs/specs and docs/plans) and their covers.
+      List living docs and their covers, and README.md files marked
+      <!-- docs-impact: ignore -->.
   docs-impact install-hook [-settings PATH] [-module DIR] [-print]
       Add the Claude Code PostToolUse hook to PATH (default ~/.claude/settings.json).
       The hook runs this module with go run; DIR is the module dir (default: the
@@ -117,8 +120,12 @@ func runReport(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("docs-impact: %w", err)
 	}
+	readmes, err := impact.ReadmeDocs(root, changed)
+	if err != nil {
+		return fmt.Errorf("docs-impact: %w", err)
+	}
 
-	report := impact.Match(docs, changed)
+	report := impact.Match(append(docs, readmes...), changed)
 	if err := impact.WriteReport(out, report); err != nil {
 		return fmt.Errorf("docs-impact: %w", err)
 	}
@@ -141,11 +148,15 @@ func runList(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	_, docs, err := loadDocs(start)
+	root, docs, err := loadDocs(start)
 	if err != nil {
 		return err
 	}
-	if err := impact.WriteDocs(out, docs); err != nil {
+	readmes, ignored, err := impact.AllReadmeDocs(root)
+	if err != nil {
+		return fmt.Errorf("docs-impact: %w", err)
+	}
+	if err := impact.WriteDocs(out, append(docs, readmes...), ignored); err != nil {
 		return fmt.Errorf("docs-impact: %w", err)
 	}
 	return nil

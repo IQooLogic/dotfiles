@@ -209,3 +209,22 @@ func TestWriteReport(t *testing.T) {
 		t.Errorf("WriteReport() =\n%s\nwant\n%s", b.String(), want)
 	}
 }
+
+func TestWriteDocs(t *testing.T) {
+	docs := []Doc{
+		{Path: "docs/specs/config.md", Covers: []string{"internal/config/**"}},
+		{Path: "docs/plans/todo.md"},
+		{Path: "internal/README.md", Covers: []string{"internal/**"}, Readme: true},
+	}
+	var b strings.Builder
+	if err := WriteDocs(&b, docs, []string{"internal/legacy/README.md"}); err != nil {
+		t.Fatalf("WriteDocs() error = %v", err)
+	}
+	want := "docs/specs/config.md\n  covers internal/config/**\n" +
+		"docs/plans/todo.md\n  (no covers: changes never point to this doc)\n" +
+		"internal/README.md\n  covers internal/**\n" +
+		"internal/legacy/README.md\n  (ignored: has <!-- docs-impact: ignore -->)\n"
+	if b.String() != want {
+		t.Errorf("WriteDocs() =\n%s\nwant\n%s", b.String(), want)
+	}
+}

@@ -24,6 +24,8 @@ func TestRun(t *testing.T) {
 	writeFile(t, repo, "docs/index.md", "", 0o644)
 	writeFile(t, repo, "docs/specs/20261020_config.md", "# C\n\nstatus: active\ncovers:\n  - internal/config/**\n", 0o644)
 	writeFile(t, repo, "docs/plans/20261105_todo.md", "# P\nstatus: active\n", 0o644)
+	writeFile(t, repo, "internal/store/README.md", "# Store\n", 0o644)
+	writeFile(t, repo, "internal/legacy/README.md", "<!-- docs-impact: ignore -->\n", 0o644)
 	module := t.TempDir()
 	writeFile(t, module, "go.mod", "module docs-impact\n\ngo 1.27\n", 0o644)
 	otherModule := t.TempDir()
@@ -43,6 +45,29 @@ func TestRun(t *testing.T) {
 			dir:          repo,
 			args:         []string{"internal/config/load.go", "internal/db/pg.go"},
 			wantContains: []string{"internal/config/load.go\n  -> docs/specs/20261020_config.md  (internal/config/**)", "internal/db/pg.go\n  (no living doc)"},
+		},
+		{
+			name:         "README in the folder above a changed file is reported",
+			dir:          repo,
+			args:         []string{"internal/store/pg.go", "internal/legacy/a.go"},
+			wantContains: []string{"internal/store/pg.go\n  -> internal/store/README.md  (internal/store/**)", "internal/legacy/a.go\n  (no living doc)"},
+		},
+		{
+			name:    "check fails when a covering README is unchanged",
+			dir:     repo,
+			args:    []string{"-check", "internal/store/pg.go"},
+			wantErr: "internal/store/README.md",
+		},
+		{
+			name: "check passes when the README changed too",
+			dir:  repo,
+			args: []string{"-check", "internal/store/pg.go", "internal/store/README.md"},
+		},
+		{
+			name:         "list shows README docs and ignored READMEs",
+			dir:          repo,
+			args:         []string{"list"},
+			wantContains: []string{"internal/store/README.md\n  covers internal/store/**", "internal/legacy/README.md\n  (ignored: has <!-- docs-impact: ignore -->)"},
 		},
 		{
 			name:         "paths are taken relative to the working dir",

@@ -1,6 +1,6 @@
 ---
 name: docs-convention
-description: Use whenever creating, naming, moving, or referencing any file under a docs/ directory — plans, specs, ADRs, research, benchmarks, postmortems, notes. Trigger on "write a spec", "create a plan", "document this decision", "write up research on", "record a benchmark", or questions about where to put a doc or how to name it. Also use to check which docs a code change affects (`docs-impact` tool, `covers` field). Only applies in repos where docs/ already follows the structure below.
+description: Use whenever creating, naming, moving, or referencing any file under a docs/ directory — plans, specs, ADRs, research, benchmarks, postmortems, notes. Trigger on "write a spec", "create a plan", "document this decision", "write up research on", "record a benchmark", or questions about where to put a doc or how to name it. Also use to check which docs and folder READMEs a code change affects (`docs-impact` tool, `covers` field). Only applies in repos where docs/ already follows the structure below.
 ---
 
 # Docs Convention
@@ -78,7 +78,7 @@ covers:
 
 ## `docs-impact` tool
 
-Maps changed files to the living docs whose `covers` match them. It ships with this skill in
+Maps changed files to the living docs whose `covers` match them, and to the `README.md` files in the folders above them. It ships with this skill in
 `docs-impact/` and runs with `go run` (no install). `-C` runs it from any directory; `-dir`
 names the repo to check — always pass it.
 
@@ -88,11 +88,12 @@ go -C $DI run ./cmd/docs-impact -dir "$PWD"                      # changes since
 go -C $DI run ./cmd/docs-impact -dir "$PWD" -base origin/master  # whole branch
 go -C $DI run ./cmd/docs-impact -dir "$PWD" path/a.go path/b.go  # given files (relative to -dir)
 go -C $DI run ./cmd/docs-impact -dir "$PWD" -check               # exit 1 if a covering doc is unchanged
-go -C $DI run ./cmd/docs-impact list -dir "$PWD"                 # living docs + covers; flags docs without covers
+go -C $DI run ./cmd/docs-impact list -dir "$PWD"                 # living docs + covers; flags docs without covers and ignored READMEs
 ```
 
 - Run it before you finish any task that changed code in a repo with `docs/index.md`. Read every doc it lists; update the ones the change made wrong. It reports only — deciding what to change is your job.
 - `(no living doc)` under a file is information, not an error.
+- A `README.md` below the repo root is a living doc that covers its own folder (`<dir>/**`); it needs no front matter. The tool never reports the root README, READMEs in `docs/`, hidden folders, `node_modules`, `vendor` or `testdata`, or a README that holds the line `<!-- docs-impact: ignore -->`. A README change never points to a README doc.
 - After you add or change a `covers` field, run `list` to check that it parses.
 - An error about a `covers` glob means the doc's front matter is broken: fix the glob.
 - A PostToolUse hook can run it after every edit. Setup is one command: `$DI/install-hook.sh` adds it to `~/.claude/settings.json` (`-print` shows the JSON only; `-settings PATH` targets another file; a second run changes nothing). Install it only when the user asks. If the hook is active, its reminders arrive as `docs-impact:` system messages; treat them the same way.
@@ -122,5 +123,5 @@ Archived docs appear in the same table with `archive/` prefix in the File column
 - Supersession: update old doc's status to `superseded`, move to `archive/`, update `index.md`. Never delete.
 - When creating any doc: add a row to `docs/index.md` immediately.
 - When looking for docs: read `docs/index.md` first before scanning the tree.
-- Living docs: `specs/` and `plans/` with status `active`. When code matched by their `covers` changes, review and update them in the same change. All other docs are frozen (point-in-time): do not edit them after acceptance; supersede them instead. A plan whose work is finished gets status `done` and becomes frozen.
+- Living docs: `specs/` and `plans/` with status `active`, and each `README.md` below the repo root (it covers its own folder). When code matched by their `covers` changes, review and update them in the same change. All other docs are frozen (point-in-time): do not edit them after acceptance; supersede them instead. A plan whose work is finished gets status `done` and becomes frozen.
 - One fact, one owner doc. Other docs and the README link to the owner doc's section; they do not copy the fact.

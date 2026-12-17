@@ -57,6 +57,8 @@ func TestRun(t *testing.T) {
 	writeFile(t, repo, "docs/index.md", "")
 	writeFile(t, repo, "docs/specs/20261020_config.md", "# C\n\nstatus: active\ncovers:\n  - internal/config/**\n")
 	writeFile(t, repo, "docs/plans/20260101_done.md", "# P\nstatus: done\ncovers: [internal/config/**]\n")
+	writeFile(t, repo, "README.md", "# Root\n")
+	writeFile(t, repo, "pkg/README.md", "# Pkg\n")
 	elsewhere := t.TempDir()
 
 	tests := []struct {
@@ -91,6 +93,14 @@ func TestRun(t *testing.T) {
 		{name: "doc edit is ignored", session: "s3", file: filepath.Join(repo, "docs", "specs", "20261020_config.md"), wantNone: true},
 		{name: "repo without docs convention", session: "s3", file: filepath.Join(elsewhere, "main.go"), wantNone: true},
 		{name: "tool without a file path", session: "s3", file: "", wantNone: true},
+		{
+			name:         "README above the file is reported",
+			session:      "s4",
+			file:         filepath.Join(repo, "pkg", "store", "pg.go"),
+			wantContains: []string{filepath.Join(repo, "pkg", "README.md"), "covers pkg/**"},
+		},
+		{name: "README edit does not report a README", session: "s5", file: filepath.Join(repo, "pkg", "store", "README.md"), wantNone: true},
+		{name: "root README is never reported", session: "s6", file: filepath.Join(repo, "main.go"), wantNone: true},
 	}
 
 	stateDir := t.TempDir()
